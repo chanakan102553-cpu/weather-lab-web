@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>ทดสอบส่งข้อมูลจากศูนย์ข้อมูล</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    .grid { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+    .card { border: 1px solid #ccc; border-radius: 8px; padding: 16px; min-width: 240px; }
+  </style>
+</head>
+<body>
+  <h1>ข้อมูลสถานีตรวจอากาศ (ทดลองจากคอมพิวเตอร์)</h1>
+  <div id="status">กำลังเชื่อมต่อ...</div>
+  <div id="stations-container" class="grid"></div>
+
+  <script>
+    // เปลี่ยน URL ด้านล่างเป็นลิงก์ trycloudflare.com ที่ได้จาก Terminal ที่ 2
+    const API_URL = "https://powder-mod-enrolled-backed.trycloudflare.com/api/stations/latest";
+
+    function renderStations(stations) {
+      const container = document.getElementById("stations-container");
+      container.innerHTML = "";
+
+      stations.forEach((st) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <h2>${st.name} (${st.station_id})</h2>
+          <p>อุณหภูมิ: <strong>${st.temperature_c}</strong> °C</p>
+          <p>ความชื้น: <strong>${st.humidity_pct}</strong> %</p>
+          <p>ความกดอากาศ: <strong>${st.pressure_hpa}</strong> hPa</p>
+          <small>อัปเดต: ${new Date(st.timestamp).toLocaleString("th-TH")}</small>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    async function loadWeather() {
+      const statusEl = document.getElementById("status");
+      try {
+        const res = await fetch(API_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        renderStations(data.stations || []);
+        statusEl.textContent = "อัปเดตล่าสุดเมื่อ " + new Date().toLocaleTimeString("th-TH");
+      } catch (err) {
+        statusEl.textContent = "เชื่อมต่อไม่ได้: " + err.message;
+      }
+    }
+
+    loadWeather();
+    setInterval(loadWeather, 5000);
+  </script>
+</body>
+</html>
